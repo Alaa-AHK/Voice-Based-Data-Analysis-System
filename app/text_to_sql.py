@@ -86,6 +86,7 @@ class TextToSQL:
                 device=-1 if self.device == "cpu" else 0,
                 max_new_tokens=self.max_new_tokens,
                 do_sample=False,
+                return_full_text=False,
             )
             self._llm = HuggingFacePipeline(pipeline=pipe)
         return self._llm
