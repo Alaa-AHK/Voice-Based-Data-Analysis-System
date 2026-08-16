@@ -2,7 +2,7 @@
 app/text_to_sql.py  —  Natural language → SQL using LangChain
 """
 import re
-from transformers import pipeline as hf_pipeline
+from transformers import pipeline as hf_pipeline, AutoTokenizer
 from langchain_huggingface import HuggingFacePipeline
 from langchain_core.prompts import PromptTemplate
 from langchain_core.output_parsers import StrOutputParser
@@ -11,37 +11,37 @@ from langchain_core.output_parsers import StrOutputParser
 SQL_PROMPT_EN = PromptTemplate(
     input_variables=["table_name", "columns", "question"],
     template="""\
-You are a SQL expert. Write ONLY a valid SQLite SELECT query that answers the question.
-No explanation, no markdown — just the SQL.
+Write a SQLite SELECT query that answers the question.
+Output ONLY the SQL query, nothing else.
 
-Table  : {table_name}
+Table: {table_name}
 Columns: {columns}
-
 Question: {question}
-SQL:""",
+
+SELECT""",
 )
 
 SQL_PROMPT_AR = PromptTemplate(
     input_variables=["table_name", "columns", "question"],
     template="""\
-أنت خبير SQL. اكتب فقط استعلام SQLite SELECT صالحًا يجيب على السؤال.
-لا تكتب أي شرح — فقط الاستعلام.
+Write a SQLite SELECT query that answers this Arabic question.
+Output ONLY the SQL query, nothing else.
 
-الجدول  : {table_name}
-الأعمدة : {columns}
+Table: {table_name}
+Columns: {columns}
+Question: {question}
 
-السؤال: {question}
-SQL:""",
+SELECT""",
 )
 
 EXPLAIN_PROMPT_EN = PromptTemplate(
     input_variables=["question", "sql", "summary"],
     template="""\
-Explain the following data analysis result briefly in plain English.
+Explain this data result in 2 sentences.
 
-Question : {question}
-SQL      : {sql}
-Result   : {summary}
+Question: {question}
+SQL: {sql}
+Result: {summary}
 
 Explanation:""",
 )
@@ -49,29 +49,42 @@ Explanation:""",
 EXPLAIN_PROMPT_AR = PromptTemplate(
     input_variables=["question", "sql", "summary"],
     template="""\
-اشرح نتيجة تحليل البيانات التالية باختصار باللغة العربية.
+Explain this data result in 2 sentences in Arabic.
 
-السؤال       : {question}
-استعلام SQL  : {sql}
-ملخص النتيجة : {summary}
+Question: {question}
+SQL: {sql}
+Result: {summary}
 
-الشرح:""",
+Explanation:""",
 )
 
 
 def _extract_sql(raw):
+    # The prompt ends with "SELECT", so the model continues from there
+    # Prepend SELECT back to form the full query
+    raw = raw.strip()
+
+    # If the model output already contains SELECT, extract it
     m = re.search(r"```(?:sql)?\s*(.*?)```", raw, re.DOTALL | re.IGNORECASE)
     if m:
         return m.group(1).strip()
+
     m = re.search(r"(SELECT\s.+?)(?:;|$)", raw, re.DOTALL | re.IGNORECASE)
     if m:
         return m.group(1).strip() + ";"
-    return raw.strip()
+
+    # Model continued from our "SELECT" prefix — prepend it
+    if not raw.upper().startswith("SELECT"):
+        raw = "SELECT " + raw
+
+    # Clean up: take only the first statement
+    raw = raw.split(";")[0].strip() + ";"
+    return raw
 
 
 class TextToSQL:
 
-    def __init__(self, model_name="Qwen/Qwen2.5-0.5B-Instruct", device="cpu", max_new_tokens=256):
+    def __init__(self, model_name="Qwen/Qwen2.5-3B-Instruct", device="cpu", max_new_tokens=256):
         self.model_name     = model_name
         self.device         = device
         self.max_new_tokens = max_new_tokens
@@ -93,10 +106,11 @@ class TextToSQL:
 
     def sql_chain(self, language="en"):
         """Returns the raw LangChain LCEL chain: PromptTemplate | LLM | StrOutputParser."""
-        if language not in self._chains:
+        key = language + "_sql"
+        if key not in self._chains:
             prompt = SQL_PROMPT_AR if language == "ar" else SQL_PROMPT_EN
-            self._chains[language + "_sql"] = prompt | self._get_llm() | StrOutputParser()
-        return self._chains[language + "_sql"]
+            self._chains[key] = prompt | self._get_llm() | StrOutputParser()
+        return self._chains[key]
 
     def explain_chain(self, language="en"):
         """Returns the raw LangChain LCEL explanation chain."""

@@ -20,7 +20,7 @@ def _make_summary(columns, rows):
 
 class VoiceAnalysisPipeline:
 
-    def __init__(self, whisper_model="small", llm_model="Qwen/Qwen2.5-0.5B-Instruct", device="cpu"):
+    def __init__(self, whisper_model="small", llm_model="Qwen/Qwen2.5-3B-Instruct", device="cpu"):
         self.stt = SpeechToText(model_size=whisper_model, device=device)
         self.llm = TextToSQL(model_name=llm_model, device=device)
 
