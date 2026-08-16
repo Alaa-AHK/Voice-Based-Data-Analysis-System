@@ -11,7 +11,7 @@ Analyze datasets with **voice commands** in **English or Arabic** — no SQL kno
 ## Pipeline
 
 ```
-🎤 Voice  →  Faster-Whisper  →  LangChain (flan-t5-large)  →  SQLite3  →  📊 Result
+🎤 Voice  →  Faster-Whisper  →  LangChain (Qwen2.5-0.5B)  →  SQLite3  →  📊 Result
 ```
 
 ## Project structure
@@ -68,7 +68,7 @@ Separate chains for English and Arabic. Expose raw chain via `t2s.sql_chain('en'
 | Component | Technology |
 |-----------|-----------|
 | Speech-to-Text | `faster-whisper` (HuggingFace Whisper) |
-| LLM | `google/flan-t5-large` via LangChain |
+| LLM | `Qwen/Qwen2.5-0.5B-Instruct` via LangChain |
 | Database | Python `sqlite3` |
 | API | FastAPI |
 | Languages | English + Arabic |

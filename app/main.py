@@ -37,7 +37,7 @@ app = FastAPI(
     description=(
         "Converts voice commands (English & Arabic) into SQL queries and returns "
         "structured data analysis results.\n\n"
-        "**Pipeline:** Voice → Faster-Whisper → LangChain LLM → SQL → SQLite3 → Result"
+        "**Pipeline:** Voice → Faster-Whisper → LangChain LLM (Qwen/Qwen2.5-0.5B-Instruct) → SQL → SQLite3 → Result"
     ),
     version="2.0.0",
 )

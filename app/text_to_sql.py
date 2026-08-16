@@ -71,7 +71,7 @@ def _extract_sql(raw):
 
 class TextToSQL:
 
-    def __init__(self, model_name="google/flan-t5-large", device="cpu", max_new_tokens=256):
+    def __init__(self, model_name="Qwen/Qwen2.5-0.5B-Instruct", device="cpu", max_new_tokens=256):
         self.model_name     = model_name
         self.device         = device
         self.max_new_tokens = max_new_tokens
@@ -81,7 +81,7 @@ class TextToSQL:
     def _get_llm(self):
         if not self._llm:
             pipe = hf_pipeline(
-                "text2text-generation",
+                "text-generation",
                 model=self.model_name,
                 device=-1 if self.device == "cpu" else 0,
                 max_new_tokens=self.max_new_tokens,
